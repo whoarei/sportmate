@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f7f3">
+<title>绳律 · 跳绳训练台</title><link rel="icon" type="image/svg+xml" href="./mark.svg"><link rel="stylesheet" href="./style.css?v=2">
+</head>
+<body>
+<header><div class="topbar">
+<a class="brand" href="#training" aria-label="绳律训练台"><img src="mark.svg" width="38" height="38" alt=""><b>绳律</b><span>ROPE STUDIO</span></a>
+<nav aria-label="主导航"><a href="#training" id="trainNav"><i data-icon="grid"></i>训练台</a><a href="#history" id="historyNav"><i data-icon="history"></i>训练记录</a></nav>
+<button class="guide-link" id="guideOpen"><i data-icon="book"></i><span>使用指南</span></button>
+</div></header>
+<main>
+<div class="heading"><div><div class="eyebrow"><span class="lime-rule"></span><span id="pageKicker">TRAINING STUDIO</span></div><h1 id="pageTitle">跳绳训练台</h1></div><div class="date" id="today"></div></div>
+<section id="trainingPage">
+<div class="hero"><div class="hero-photo" aria-hidden="true"></div><div class="hero-content">
+<div class="hero-type"><i data-icon="scan"></i> 摄像头智能计数</div>
+<h2><em>60</em><span>秒跳绳</span></h2>
+<p>双脚并跳，记录每一次起落。</p>
+<button class="primary start" id="start"><i data-icon="play"></i>开始训练</button>
+</div><div class="hero-tag"><span></span> 单人训练</div>
+</div>
+<section class="overview"><div class="section-title"><h2>训练概览</h2><span class="meta">全部时间</span></div><div class="metrics">
+<article><div class="stat-icon green"><i data-icon="activity"></i></div><div><h3>累计跳绳</h3><strong id="total">0</strong><small>次</small></div></article>
+<article><div class="stat-icon blue"><i data-icon="timer"></i></div><div><h3>完成训练</h3><strong id="sessions">0</strong><small>组</small></div></article>
+<article><div class="stat-icon sand"><i data-icon="trophy"></i></div><div><h3>单组最佳</h3><strong id="best">0</strong><small>次</small></div></article>
+</div></section>
+<div class="lower-grid"><section class="panel"><div class="section-title"><h2>最近训练</h2><a href="#history">查看全部</a></div><div id="recent"></div></section>
+<section class="panel prefs"><div class="section-title"><h2>训练设置</h2><i data-icon="sliders"></i></div>
+<div class="pref-row"><i data-icon="volume"></i><div><b>训练声音</b><p>每跳一声，每 10 跳语音报数</p></div><button id="sound" role="switch" aria-checked="true" aria-label="训练声音" class="switch"><span></span></button></div>
+<div class="pref-row"><i data-icon="shield"></i><div><b>本机识别</b><p>摄像头画面仅在设备内处理</p></div></div>
+</section></div>
+</section>
+<section id="historyPage" hidden><div class="panel"><div class="section-title"><h2>全部训练</h2><span class="meta" id="historyCount"></span></div><div id="historyList"></div></div></section>
+</main>
+<dialog id="guide"><div class="dialog-top"><h2>使用指南</h2><button class="icon-btn" aria-label="关闭" data-close="guide"><i data-icon="x"></i></button></div>
+<ol class="instructions"><li><b>摆好手机</b><p>将手机竖直靠稳，前置摄像头朝向训练区域，保持光线充足。</p></li><li><b>全身入镜</b><p>点「开始训练」并允许摄像头权限。退到头和双脚都在画面内，站稳后会自动倒数 3 秒。</p></li><li><b>双脚并跳 60 秒</b><p>每次起跳并落地计一次。打开训练声音后，每计一跳会响一声，可在取景页点「试听」确认音量。空跳也可能计入，双摇按一次起跳计算。离开画面时暂停计数，训练计时继续。</p></li><li><b>确认成绩</b><p>训练结束后可以修正次数，保存后即可在本机查看记录。</p></li></ol>
+<button class="primary full" data-close="guide">知道了</button></dialog>
+<audio id="landingCue" src="./landing.wav" preload="auto" aria-hidden="true"></audio>
+<dialog id="workout" aria-label="60 秒跳绳训练">
+  <div class="session-bar">
+    <div class="session-stat"><span>当前跳数</span><b id="count">0</b></div>
+    <div class="session-stat"><span>剩余时间</span><b id="time">60s</b></div>
+    <button id="exitWorkout" class="session-exit">取消训练</button>
+  </div>
+  <div class="monitor">
+    <video id="camera" playsinline muted autoplay></video>
+    <div class="corners" aria-hidden="true"></div>
+    <div id="countdown"></div>
+  </div>
+  <div class="session-controls">
+    <div class="session-feedback">
+      <p id="status" role="status"></p>
+      <button id="trySound" class="sound-check"><i data-icon="volume"></i><span id="soundLabel">试听</span></button>
+    </div>
+    <p id="soundError" role="status" hidden>声音播放受限，请点「试听」并检查手机媒体音量。</p>
+    <button id="retry" class="primary full" hidden>重新连接摄像头</button>
+  </div>
+</dialog>
+<dialog id="result"><div class="eyebrow"><span class="lime-rule"></span> SESSION COMPLETE</div><h2>训练完成</h2><p class="muted">确认本组跳数后保存到训练记录。</p><label for="finalCount">本组跳数</label><input id="finalCount" type="number" min="0" max="9999" step="1" inputmode="numeric"><p id="resultError" role="status"></p><button class="primary full" id="save">保存成绩</button><button class="secondary full" id="discard">放弃本次记录</button></dialog>
+<script type="module" src="./app.mjs?v=2"></script></body></html>
