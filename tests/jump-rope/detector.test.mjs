@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {JumpDetector,bodySample} from '../docs/detector.mjs';
+import {JumpDetector,bodySample} from '../../docs/tools/jump-rope/detector.mjs';
 
 const standing = {hip:.53,left:.89,right:.89,height:.75};
 function sample(rise=0, ankleRise=rise) {

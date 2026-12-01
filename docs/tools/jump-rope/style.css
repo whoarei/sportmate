@@ -106,3 +106,6 @@ dialog{width:min(470px,calc(100% - 28px));max-height:calc(100dvh - 32px);overflo
   .session-bar, .session-controls { padding-block: 3px max(3px, env(safe-area-inset-bottom)); }
   .session-bar { padding-top: max(3px, env(safe-area-inset-top)); padding-bottom: 3px; }
 }
+
+.project-home { margin-top: 24px; font-size: .9rem; color: #596459; }
+.project-home a { text-decoration: underline; text-underline-offset: .2em; }
