@@ -4,6 +4,7 @@ import {JumpDetector,bodySample} from './detector.mjs';
 const el = id => document.getElementById(id);
 document.querySelectorAll('[data-icon]').forEach(node => {node.innerHTML = icon(node.dataset.icon);});
 const camera = el('camera');
+const lens = el('lens');
 const workout = el('workout');
 const result = el('result');
 const prefix = 'ropestudio.v1.session.';
@@ -131,6 +132,9 @@ function release() {
   window.speechSynthesis?.cancel();
 }
 function errorMessage(error) {
+  if (error.name === 'OverconstrainedError' || (error.name === 'NotFoundError' && lens.value !== 'auto')) {
+    return '这个镜头暂不可用，请在「镜头」中选择自动或其他摄像头。';
+  }
   if (error.name === 'NotAllowedError') return '摄像头权限未开启。请在浏览器的网站设置中允许摄像头，再重试。';
   if (error.name === 'NotFoundError') return '未找到摄像头。请用带摄像头的手机打开本页，再开始训练。';
   if (error.name === 'NotReadableError') return '摄像头正被占用或暂时不可用。请关闭其他相机应用后重试。';
@@ -138,6 +142,8 @@ function errorMessage(error) {
 }
 function fail(message) {
   release();
+  el('lensControl').hidden = false;
+  lens.disabled = false;
   el('countdown').textContent = '';
   status(message);
   el('retry').hidden = false;
@@ -161,6 +167,7 @@ function tick(run) {
 }
 function beginRound(run, now) {
   run.phase = 'active';
+  el('lensControl').hidden = true;
   run.end = now+60000;
   run.detector.takeoff = null;
   el('countdown').textContent = '';
@@ -208,11 +215,38 @@ function frame(run) {
   }
   run.frame = requestAnimationFrame(()=>frame(run));
 }
+async function configureLens(run, track, choice) {
+  const settings = track.getSettings?.() ?? {};
+  camera.dataset.facing = settings.facingMode ?? (choice === 'user' ? 'user' : '');
+  // Some logical cameras expose their widest view through zoom rather than a device ID.
+  try {
+    const minimum = track.getCapabilities?.().zoom?.min;
+    if (Number.isFinite(minimum) && minimum > 0 && minimum < (settings.zoom ?? Infinity)) {
+      await track.applyConstraints({...track.getConstraints?.(), advanced: [{zoom: minimum}]});
+    }
+  } catch { /* Camera controls vary even among lenses on the same phone. */ }
+  if (current !== run) return;
+  let devices;
+  try {
+    devices = await navigator.mediaDevices.enumerateDevices();
+  } catch { return; }
+  if (current !== run) return;
+  const cameras = devices.filter(d => d.kind === 'videoinput' && d.deviceId);
+  const options = cameras.map((d, i) => new Option(d.label || '摄像头 ' + (i+1), 'id:' + d.deviceId));
+  el('deviceOptions').replaceChildren(...options);
+  const active = cameras.find(d => d.deviceId === settings.deviceId);
+  lens.value = active ? 'id:' + active.deviceId : choice;
+  if (lens.selectedIndex < 0) lens.value = 'auto';
+}
+
 async function start() {
   release();
   const run = {phase:'setup', count:0, detector:new JumpDetector(), videoTime:-1, startAt:0};
   current = run;
   if (!workout.open) workout.showModal();
+  el('lensControl').hidden = false;
+  const choice = lens.value;
+  lens.disabled = true;
   el('retry').hidden = true;
   el('countdown').textContent = '';
   el('count').textContent = '0';
@@ -226,20 +260,20 @@ async function start() {
   playCue(true);
   speak('请将头部和双脚置于画面内');
   try {
-    const portrait = window.matchMedia('(orientation: portrait)').matches;
-    const width = portrait ? 540 : 960;
-    const height = portrait ? 960 : 540;
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: {facingMode: {ideal:'user'}, width: {ideal:width}, height: {ideal:height},
-        aspectRatio: {ideal:width/height}, frameRate: {ideal:30}},
-      audio: false
-    });
+    const video = {width: {ideal: 640}, frameRate: {ideal: 30}, resizeMode: {ideal: 'none'}};
+    if (choice.startsWith('id:')) video.deviceId = {exact: choice.slice(3)};
+    else video.facingMode = choice === 'auto' ? {ideal: 'user'} : {exact: choice};
+    const stream = await navigator.mediaDevices.getUserMedia({video, audio: false});
     if (current !== run) {stream.getTracks().forEach(t=>t.stop());return;}
     run.stream = stream;
-    stream.getVideoTracks()[0].addEventListener('ended',()=>{if(current===run) fail('摄像头已断开，请重新连接。');});
+    const track = stream.getVideoTracks()[0];
+    track.addEventListener('ended',()=>{if(current===run) fail('摄像头已断开，请重新连接。');});
     camera.srcObject = stream;
     await camera.play();
     if (current !== run) return;
+    await configureLens(run, track, choice);
+    if (current !== run) return;
+    lens.disabled = false;
     status('正在加载本机动作识别模型…');
     const {FilesetResolver,PoseLandmarker} = await import('./lib/vision.mjs');
     if (current !== run) return;
@@ -261,6 +295,7 @@ function exitWorkout() {
   release();
   workout.close();
 }
+lens.onchange = () => { if (workout.open && current?.phase !== 'active') start(); };
 el('start').onclick = start;
 el('retry').onclick = start;
 el('exitWorkout').onclick = exitWorkout;
